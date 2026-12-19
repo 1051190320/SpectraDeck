@@ -1,0 +1,185 @@
+{
+  "protocol": 2,
+  "version": "1.2.0",
+  "key": "multi_agent_watch",
+  "name": "multi_agent_watch",
+  "zh_name": "多智能体监控",
+  "interval": 30,
+  "config_panel": [
+    {
+      "kind": "field",
+      "name": "current_agent",
+      "zh_name": "当前使用的智能体",
+      "key": "current_agent",
+      "type": "select",
+      "default": "auto",
+      "options": [
+        {
+          "label": "自动（今日花费最高）",
+          "value": "auto"
+        },
+        {
+          "label": "CCSwitch (yysd)",
+          "value": "yysd"
+        },
+        {
+          "label": "DeepSeek 官方 (deepseek-official)",
+          "value": "deepseek-official"
+        },
+        {
+          "label": "DeepSeek 账号 (deepseek-account)",
+          "value": "deepseek-account"
+        },
+        {
+          "label": "Kimi Coding (kimi-coding)",
+          "value": "kimi-coding"
+        },
+        {
+          "label": "MiniMax Code (minimax)",
+          "value": "minimax"
+        },
+        {
+          "label": "MiniMax 国内 (minimax-cn)",
+          "value": "minimax-cn"
+        },
+        {
+          "label": "Moonshot AI (moonshotai)",
+          "value": "moonshotai"
+        },
+        {
+          "label": "Moonshot 国内 (moonshotai-cn)",
+          "value": "moonshotai-cn"
+        },
+        {
+          "label": "Codex (openai-codex)",
+          "value": "openai-codex"
+        },
+        {
+          "label": "OpenCode Go (opencode-go)",
+          "value": "opencode-go"
+        },
+        {
+          "label": "OpenRouter (openrouter)",
+          "value": "openrouter"
+        },
+        {
+          "label": "Z.ai (zai)",
+          "value": "zai"
+        },
+        {
+          "label": "Z.ai 国内 (zai-coding-cn)",
+          "value": "zai-coding-cn"
+        },
+        {
+          "label": "WorkBuddy (workbuddy)",
+          "value": "workbuddy"
+        }
+      ]
+    },
+    {
+      "kind": "field",
+      "name": "metric",
+      "zh_name": "统计指标",
+      "key": "metric",
+      "type": "select",
+      "default": "cost",
+      "options": [
+        {
+          "label": "花费金额",
+          "value": "cost"
+        },
+        {
+          "label": "调用次数",
+          "value": "calls"
+        },
+        {
+          "label": "Token 用量",
+          "value": "tokens"
+        }
+      ]
+    },
+    {
+      "kind": "field",
+      "name": "window",
+      "zh_name": "统计时间窗",
+      "key": "window",
+      "type": "select",
+      "default": "today",
+      "options": [
+        {
+          "label": "今日",
+          "value": "today"
+        },
+        {
+          "label": "本月",
+          "value": "month"
+        }
+      ]
+    },
+    {
+      "kind": "field",
+      "name": "agent_filter",
+      "zh_name": "只统计这些智能体（逗号分隔，留空=全部）",
+      "key": "agent_filter",
+      "type": "string",
+      "default": ""
+    },
+    {
+      "kind": "field",
+      "name": "name_map",
+      "zh_name": "智能体显示名（provider=名字，逗号分隔；留空用内置映射）",
+      "key": "name_map",
+      "type": "string",
+      "default": ""
+    },
+    {
+      "kind": "field",
+      "name": "max_agents",
+      "zh_name": "面板显示数量",
+      "key": "max_agents",
+      "type": "number",
+      "default": 4,
+      "min": 2,
+      "max": 4,
+      "decimal": 0
+    },
+    {
+      "kind": "field",
+      "name": "unit",
+      "zh_name": "金额单位（纯 ASCII，如 CNY / Y / $）",
+      "key": "unit",
+      "type": "string",
+      "default": "CNY"
+    },
+    {
+      "kind": "field",
+      "name": "dsh_home",
+      "zh_name": "DSH 数据目录",
+      "key": "dsh_home",
+      "type": "string",
+      "default": "",
+      "readonly": true
+    },
+    {
+      "kind": "action",
+      "action": "list_agents",
+      "zh_name": "检测已使用的智能体",
+      "style": "primary",
+      "confirm": false,
+      "loading_text": "正在统计智能体用量……"
+    }
+  ],
+  "actions": {
+    "list_agents": {
+      "method": "list_agents",
+      "timeout": 10,
+      "config_keys": [],
+      "description": "统计当前已产生用量的智能体数量"
+    }
+  },
+  "entry": "main.py",
+  "bind_style": true,
+  "style": "style_multi_agent_watch.py",
+  "bind_detail": false,
+  "bind_preview": false
+}

@@ -1,0 +1,116 @@
+{
+  "boot": {
+    "file": "style_boot.py",
+    "bytes": 3551,
+    "desc": "绘制固件启动和 Monitor 连接等待页面。",
+    "preview": "./style-preview/boot.png"
+  },
+  "default": {
+    "file": "style_default.py",
+    "bytes": 10185,
+    "desc": "实现项目原有 LCD 仪表盘的默认样式插件。",
+    "preview": "./style-preview/default.png"
+  },
+  "disk": {
+    "file": "style_disk.py",
+    "bytes": 15870,
+    "desc": "实现以磁盘容量为核心的高对比度 LCD 仪表盘样式。",
+    "preview": "./style-preview/disk.png"
+  },
+  "diskv2": {
+    "file": "style_diskv2.py",
+    "bytes": 13804,
+    "desc": "实现紧凑型多磁盘横屏监控样式。",
+    "preview": "./style-preview/diskv2.png"
+  },
+  "diskv3": {
+    "file": "style_diskv3.py",
+    "bytes": 13849,
+    "desc": "实现紧凑型多磁盘横屏监控样式。",
+    "preview": "./style-preview/diskv3.png"
+  },
+  "diskv4": {
+    "file": "style_diskv4.py",
+    "bytes": 17398,
+    "desc": "实现紧凑型多磁盘横屏监控样式。",
+    "preview": "./style-preview/diskv4.png"
+  },
+  "fps_simple": {
+    "file": "style_fps_simple.py",
+    "bytes": 8502,
+    "desc": "实现参考深色仪表盘设计的 FPS 监控简约横屏样式。",
+    "preview": "./style-preview/fps_simple.png"
+  },
+  "fpstest": {
+    "file": "style_fpstest.py",
+    "bytes": 7410,
+    "desc": "实现用于验证 FPS 采集和稳帧表现的横屏测试样式。",
+    "preview": "./style-preview/fpstest.png"
+  },
+  "game": {
+    "file": "style_game.py",
+    "bytes": 16870,
+    "desc": "实现游戏性能数据为核心的深色简约横屏监控样式。",
+    "preview": "./style-preview/game.png"
+  },
+  "game2": {
+    "file": "style_game2.py",
+    "bytes": 19891,
+    "desc": "实现面向游戏监控的横向紧凑仪表盘样式。",
+    "preview": "./style-preview/game2.png"
+  },
+  "horizontal_disk": {
+    "file": "style_horizontal_disk.py",
+    "bytes": 24706,
+    "desc": "实现以磁盘统计为重点的横向 LCD 仪表盘样式。",
+    "preview": "./style-preview/horizontal_disk.png"
+  },
+  "horizontal_disk4x": {
+    "file": "style_horizontal_disk4x.py",
+    "bytes": 29437,
+    "desc": "实现以磁盘统计为重点的横向 LCD 仪表盘样式。",
+    "preview": "./style-preview/horizontal_disk4x.png"
+  },
+  "horizontal_disk4x_qb": {
+    "file": "style_horizontal_disk4x_qb.py",
+    "bytes": 38552,
+    "desc": "实现以磁盘统计为重点的横向 LCD 仪表盘样式。",
+    "preview": "./style-preview/horizontal_disk4x_qb.png"
+  },
+  "horizontal_disk6x": {
+    "file": "style_horizontal_disk6x.py",
+    "bytes": 26616,
+    "desc": "实现以磁盘统计为重点的横向 LCD 仪表盘样式。",
+    "preview": "./style-preview/horizontal_disk6x.png"
+  },
+  "horizontal_diskv2": {
+    "file": "style_horizontal_diskv2.py",
+    "bytes": 876,
+    "desc": "提供原横向九磁盘仪表盘的紧凑字体版本。",
+    "preview": "./style-preview/horizontal_diskv2.png"
+  },
+  "idle": {
+    "file": "style_idle.py",
+    "bytes": 7779,
+    "desc": "绘制像素终端风格的系统待机时钟页面。",
+    "preview": "./style-preview/idle.png"
+  },
+  "plugins": {
+    "file": "style_plugins.py",
+    "bytes": 12781,
+    "desc": "提供 LCD 界面样式插件的注册、创建与动态加载能力。",
+    "preview": "./style-preview/plugins.png"
+  },
+  "simple": {
+    "file": "style_simple.py",
+    "bytes": 14865,
+    "desc": "实现信息紧凑、磁盘健康优先的横屏 LCD 仪表盘样式。",
+    "preview": "./style-preview/simple.png"
+  },
+  "thermal_watch": {
+    "file": "style_thermal_watch.py",
+    "bytes": 15003,
+    "desc": "实现参考像素热力表盘设计的横屏系统监控样式。",
+    "preview": "./style-preview/thermal_watch.png"
+  }
+}

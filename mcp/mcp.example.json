@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "spectradeck": {
+      "command": "python",
+      "args": [
+        "C:/path/to/spectradeck-mcp/spectradeck_mcp.py"
+      ]
+    }
+  }
+}

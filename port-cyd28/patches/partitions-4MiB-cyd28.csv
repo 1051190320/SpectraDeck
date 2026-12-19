@@ -1,0 +1,6 @@
+# CYD 2.8" (ESP32-D0WD-V3, 4MiB flash, NO PSRAM)
+# 上游 partitions-4MiBplus.csv 只给 2MiB 应用区，本固件 app 约 2.1MiB，装不下。
+# name,   type, subtype, offset,   size
+nvs,      data, nvs,     0x9000,   0x6000
+phy_init, data, phy,     0xf000,   0x1000
+factory,  app,  factory, 0x10000,  0x230000

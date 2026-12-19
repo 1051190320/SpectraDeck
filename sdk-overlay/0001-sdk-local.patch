@@ -1,0 +1,310 @@
+diff --git a/ports/esp32/boards/ESP32_GENERIC/mpconfigboard.h b/ports/esp32/boards/ESP32_GENERIC/mpconfigboard.h
+index 7171a84..59a88b6 100644
+--- a/ports/esp32/boards/ESP32_GENERIC/mpconfigboard.h
++++ b/ports/esp32/boards/ESP32_GENERIC/mpconfigboard.h
+@@ -8,3 +8,12 @@
+ #ifndef MICROPY_HW_MCU_NAME
+ #define MICROPY_HW_MCU_NAME "ESP32"
+ #endif
++
++
++// CYD 版 fn_canvas 编入了内置点阵字库（磁贴样式依赖 canvas.text 的内置字体）。
++// 这个宏必须让 qstr 预处理阶段也看到，否则 MP_QSTR_text_width /
++// MP_QSTR_font_glyph 等名字不会被收集，编译报 undeclared。
++// mpconfigboard.h 会被所有编译单元（含 qstr 预处理）包含，因此写在这里最可靠。
++#ifndef FN_CANVAS_BUILTIN_FONTS
++#define FN_CANVAS_BUILTIN_FONTS (1)
++#endif
+diff --git a/ports/esp32/esp32_common.cmake b/ports/esp32/esp32_common.cmake
+index 4b7e934..65a00ca 100644
+--- a/ports/esp32/esp32_common.cmake
++++ b/ports/esp32/esp32_common.cmake
+@@ -330,6 +330,13 @@ endforeach()
+ # (these are not picked up by the above micropy_gather_target_properties).
+ list(APPEND MICROPY_CPP_DEF_EXTRA "ESP_PLATFORM")
+ 
++# CYD 版 fn_canvas 编入了内置点阵字库，qstr 扫描必须看到这个宏，
++# 否则 MP_QSTR_text_width / MP_QSTR_font_glyph 不会被收集。
++# usermod 在 mkrules.cmake 之后加载，无法自行追加，只能在这里补。
++if(USER_C_MODULES MATCHES "micropython_esp32_cyd")
++    list(APPEND MICROPY_CPP_DEF_EXTRA "FN_CANVAS_BUILTIN_FONTS=1")
++endif()
++
+ # Include the main MicroPython cmake rules.
+ include(${MICROPY_DIR}/py/mkrules.cmake)
+ 
+diff --git a/ports/esp32/lockfiles/dependencies.lock.esp32 b/ports/esp32/lockfiles/dependencies.lock.esp32
+index 5949965..6770906 100644
+--- a/ports/esp32/lockfiles/dependencies.lock.esp32
++++ b/ports/esp32/lockfiles/dependencies.lock.esp32
+@@ -30,6 +30,6 @@ direct_dependencies:
+ - espressif/lan867x
+ - espressif/mdns
+ - idf
+-manifest_hash: 40b684ab14058130e675aab422296e4ad9d87ee39c5aa46d7b3df55c245e14f5
++manifest_hash: 77452fe8628e184ab6936039aa6ced0fe2d2529121a55b0787f2e6d2e3ef5ccc
+ target: esp32
+ version: 2.0.0
+diff --git a/ports/esp32/lockfiles/dependencies.lock.esp32s3 b/ports/esp32/lockfiles/dependencies.lock.esp32s3
+index 52c1cd8..6fb8bb4 100644
+--- a/ports/esp32/lockfiles/dependencies.lock.esp32s3
++++ b/ports/esp32/lockfiles/dependencies.lock.esp32s3
+@@ -10,20 +10,21 @@ dependencies:
+       type: service
+     version: 1.1.0
+   espressif/tinyusb:
+-    component_hash: ee1c962cff61eb975d508258d509974d58031cc27ff0d6c4117a67a613a49594
++    component_hash: 16c8d774dab1f484d3e0c0f61105624d2424bbae864efd19818baf7b451b41e7
+     dependencies:
+     - name: idf
++      require: private
+       version: '>=5.0'
+     source:
+-      git: https://github.com/micropython/tinyusb-espressif.git
+-      path: .
+-      type: git
++      registry_url: https://components.espressif.com/
++      type: service
+     targets:
+     - esp32s2
+     - esp32s3
+     - esp32p4
+     - esp32h4
+-    version: e4c0ec3caab3d9c25374de7047653b9ced8f14ff
++    - esp32s31
++    version: 0.21.0~2
+   idf:
+     source:
+       type: idf
+@@ -32,6 +33,6 @@ direct_dependencies:
+ - espressif/mdns
+ - espressif/tinyusb
+ - idf
+-manifest_hash: 40b684ab14058130e675aab422296e4ad9d87ee39c5aa46d7b3df55c245e14f5
++manifest_hash: 77452fe8628e184ab6936039aa6ced0fe2d2529121a55b0787f2e6d2e3ef5ccc
+ target: esp32s3
+ version: 2.0.0
+diff --git a/ports/esp32/main.c b/ports/esp32/main.c
+index 8c3c790..de1bd27 100644
+--- a/ports/esp32/main.c
++++ b/ports/esp32/main.c
+@@ -38,9 +38,11 @@
+ #include "nvs_flash.h"
+ #include "esp_task.h"
+ #include "esp_event.h"
++#include "esp_wifi.h"
+ #include "esp_flash.h"
+ #include "esp_log.h"
+ #include "esp_memory_utils.h"
++#include "esp_heap_caps.h"
+ #include "esp_psram.h"
+ 
+ #include "py/cstack.h"
+@@ -125,12 +127,50 @@ void mp_task(void *pvParameter) {
+     mbedtls_platform_set_time(platform_mbedtls_time);
+     #endif
+ 
++    // CYD：Python 堆尺寸在函数作用域内保留（gc_init 在 soft_reset 标签之后执行）。
++    size_t cyd_heap_size = MICROPY_GC_INITIAL_HEAP_SIZE;
+     esp_err_t err = esp_event_loop_create_default();
+     if (err != ESP_OK) {
+         ESP_LOGE("esp_init", "can't create event loop: 0x%x\n", err);
+     }
+ 
+-    void *mp_task_heap = MP_PLAT_ALLOC_HEAP(MICROPY_GC_INITIAL_HEAP_SIZE);
++    // CYD 专用：无 PSRAM 的板子必须在 Python 堆之前把 WiFi 栈拉起来。
++    // 否则 112KB 的 mp_task_heap 会先吃掉唯一的大块内部 RAM，
++    // WiFi 驱动随后要 10 块连续 1.6KB DMA 缓冲时只能拿到 1~3 块，
++    // 报 "Expected to init 10 rx buffer, actual is N"。
++    // 这里在分配堆之前先把网卡激活，缓冲就位后再让 Python 用剩下的内存。
++    // CYD（无 PSRAM 的 ESP32）：必须在 Python 堆之前把 WiFi 栈拉起来。
++    // 否则 112KB 的 mp_task_heap 会先吃掉唯一的大块内部 RAM，
++    // WiFi 驱动随后要 10 块连续 1.6KB DMA 缓冲时只能拿到 1~3 块，
++    // 报 "Expected to init 10 rx buffer, actual is N"。
++    // 先把网卡缓冲分配到，Python 再用剩下的内存。
++    {
++        esp_err_t wifi_ret = esp_netif_init();
++        if (wifi_ret != ESP_OK) {
++            printf("CYD:wifi_netif_init:0x%x\n", wifi_ret);
++        }
++        wifi_ret = esp_event_loop_create_default();
++        if (wifi_ret != ESP_OK && wifi_ret != ESP_ERR_INVALID_STATE) {
++            printf("CYD:wifi_event_loop:0x%x\n", wifi_ret);
++        }
++        printf("CYD:mem_before_wifi largest=%u total=%u\n",
++               (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL|MALLOC_CAP_8BIT),
++               (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL|MALLOC_CAP_8BIT));
++        wifi_init_config_t wifi_cfg = WIFI_INIT_CONFIG_DEFAULT();
++        wifi_ret = esp_wifi_init(&wifi_cfg);
++        if (wifi_ret != ESP_OK) {
++            printf("CYD:wifi_init:0x%x\n", wifi_ret);
++        } else {
++            printf("CYD:wifi_init:ok largest=%u total=%u\n",
++                   (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL|MALLOC_CAP_8BIT),
++                   (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL|MALLOC_CAP_8BIT));
++        }
++    }
++
++    printf("CYD:heap=%u free_block=%u\n",
++           (unsigned)cyd_heap_size,
++           (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT));
++    void *mp_task_heap = MP_PLAT_ALLOC_HEAP(cyd_heap_size);
+     if (mp_task_heap == NULL) {
+         printf("mp_task_heap allocation failed!\n");
+         esp_restart();
+@@ -139,7 +179,8 @@ void mp_task(void *pvParameter) {
+ soft_reset:
+     // initialise the stack pointer for the main thread
+     mp_cstack_init_with_top((void *)sp, MICROPY_TASK_STACK_SIZE);
+-    gc_init(mp_task_heap, mp_task_heap + MICROPY_GC_INITIAL_HEAP_SIZE);
++    printf("CYD:gc_init heap=%u\n", (unsigned)cyd_heap_size);
++    gc_init(mp_task_heap, mp_task_heap + cyd_heap_size);
+     mp_init();
+     mp_obj_list_append(mp_sys_path, MP_OBJ_NEW_QSTR(MP_QSTR__slash_lib));
+     readline_init0();
+diff --git a/ports/esp32/main/idf_component.yml b/ports/esp32/main/idf_component.yml
+index 47ae737..abd91c2 100644
+--- a/ports/esp32/main/idf_component.yml
++++ b/ports/esp32/main/idf_component.yml
+@@ -1,12 +1,14 @@
+ dependencies:
+   espressif/mdns: "~1.1.0"
+   espressif/tinyusb:
++    # 经典 ESP32 没有 USB 设备外设，注册表的 tinyusb 也没打 esp32 标签
++    # （targets: esp32s2/s3/p4/h4/s31）。少了这条 rules，target=esp32 会在
++    # 版本求解阶段直接报 "no versions of espressif/tinyusb match *"。
++    # 上游这里原本是 git 源（绕 DWC2 ZLP bug），本机拉 GitHub 不稳已改成注册表版本，
++    # 见 out-srcbuild/README.md。
+     rules:
+       - if: "target in [esp32s2, esp32s3, esp32p4]"
+-    # Temporary workaround for https://github.com/hathach/tinyusb/issues/3154
+-    # Can be removed once fix is released in espressif/tinyusb
+-    git: https://github.com/micropython/tinyusb-espressif.git
+-    version: cherrypick/dwc2_zlp_fix
++    version: "*"
+   espressif/esp_hosted:
+     rules:
+       - if: "target == esp32p4"
+diff --git a/ports/rp2/modules/fn_protocol/mod_fn_protocol.c b/ports/rp2/modules/fn_protocol/mod_fn_protocol.c
+index e1ca41b..7485ee3 100644
+--- a/ports/rp2/modules/fn_protocol/mod_fn_protocol.c
++++ b/ports/rp2/modules/fn_protocol/mod_fn_protocol.c
+@@ -129,7 +129,11 @@ static mp_obj_t fn_protocol_parse_frame(mp_obj_t line_object,
+     }
+     for (size_t index = payload_start + payload_length;
+             index < line_length; ++index) {
+-        if (line[index] != ' ') {
++        // 帧尾允许空格填充，以及行结束的 \r / \n。
++        // 上位机的 PING 帧是 64 字节定长，末尾带换行；
++        // 早期实现只接受空格，导致握手帧被判 BAD_FRAME_TRAILER。
++        const uint8_t trailer = line[index];
++        if (trailer != ' ' && trailer != '\r' && trailer != '\n') {
+             mp_raise_ValueError(MP_ERROR_TEXT("BAD_FRAME_TRAILER"));
+         }
+     }
+diff --git a/py/makeqstrdefs.py b/py/makeqstrdefs.py
+index 6998d1e..b450153 100644
+--- a/py/makeqstrdefs.py
++++ b/py/makeqstrdefs.py
+@@ -96,8 +96,29 @@ def preprocess():
+             (args.cflags, csources),
+             (args.cxxflags, cxxsources),
+         ):
+-            batch_size = (len(sources) + cpus - 1) // cpus
+-            chunks = [sources[i : i + batch_size] for i in range(0, len(sources), batch_size or 1)]
++            # Windows 下命令行有约 32K 字符上限：先留出命令行基础长度，再按预算分批。
++            budget = 24000 if os.name == "nt" else None
++            if budget is None:
++                batch_size = (len(sources) + cpus - 1) // cpus
++                chunks = [
++                    sources[i : i + batch_size]
++                    for i in range(0, len(sources), batch_size or 1)
++                ]
++            else:
++                base_length = sum(len(token) + 1 for token in args.pp + flags)
++                chunks = []
++                current_chunk = []
++                current_length = base_length
++                for source in sources:
++                    extra = len(source) + 3
++                    if current_chunk and current_length + extra > budget:
++                        chunks.append(current_chunk)
++                        current_chunk = []
++                        current_length = base_length
++                    current_chunk.append(source)
++                    current_length += extra
++                if current_chunk:
++                    chunks.append(current_chunk)
+             for output in p.imap(pp(flags), chunks):
+                 out_file.write(output)
+ 
+@@ -227,6 +248,21 @@ if __name__ == "__main__":
+         for k, v in named_args.items():
+             setattr(args, k, v)
+ 
++        # Windows: expand response-file entries ("@path") in the source lists so an
++        # unbounded number of sources can be passed without hitting the CLI length limit.
++        def _expand_sources(values):
++            expanded = []
++            for value in values:
++                if value.startswith("@"):
++                    with io.open(value[1:], encoding="utf-8") as srcfile:
++                        expanded.extend(line.strip() for line in srcfile if line.strip())
++                else:
++                    expanded.append(value)
++            return expanded
++
++        args.sources = _expand_sources(args.sources)
++        args.changed_sources = _expand_sources(args.changed_sources)
++
+         try:
+             preprocess()
+         except PreprocessorError as er:
+diff --git a/py/mkrules.cmake b/py/mkrules.cmake
+index e3d769c..f399a68 100644
+--- a/py/mkrules.cmake
++++ b/py/mkrules.cmake
+@@ -119,12 +119,33 @@ add_custom_target(
+ 
+ # Generate qstrs
+ 
++# Windows: the qstr source list and the cpp flags can exceed the ~32K command-line
++# limit, so pass them as gcc response files. file(GENERATE) expands generator
++# expressions (e.g. -I$<TARGET_PROPERTY:...>) and writes plain LF line endings.
++file(MAKE_DIRECTORY ${MICROPY_GENHDR_DIR})
++set(MICROPY_QSTR_SRCLIST ${MICROPY_GENHDR_DIR}/qstr_srcs.txt)
++set(MICROPY_QSTR_CFLAGS_FILE ${MICROPY_GENHDR_DIR}/qstr_cflags.txt)
++set(_micropy_qstr_srclist_content "")
++foreach(_micropy_qstr_src ${MICROPY_SOURCE_QSTR})
++    string(APPEND _micropy_qstr_srclist_content "${_micropy_qstr_src}\n")
++endforeach()
++file(GENERATE OUTPUT ${MICROPY_QSTR_SRCLIST} CONTENT "${_micropy_qstr_srclist_content}")
++set(_micropy_qstr_cflags_content "")
++foreach(_micropy_cpp_flag ${MICROPY_CPP_FLAGS})
++    string(REPLACE "\"" "\\\"" _micropy_cpp_flag_escaped "${_micropy_cpp_flag}")
++    string(APPEND _micropy_qstr_cflags_content "\"${_micropy_cpp_flag_escaped}\"\n")
++endforeach()
++file(GENERATE OUTPUT ${MICROPY_QSTR_CFLAGS_FILE} CONTENT "${_micropy_qstr_cflags_content}")
++foreach(_micropy_qstr_src ${MICROPY_SOURCE_QSTR})
++    file(APPEND ${MICROPY_QSTR_SRCLIST} "${_micropy_qstr_src}\n")
++endforeach()
++
+ # If any of the dependencies in this rule change then the C-preprocessor step must be run.
+ # It only needs to be passed the list of MICROPY_SOURCE_QSTR files that have changed since
+ # it was last run, but it looks like it's not possible to specify that with cmake.
+ add_custom_command(
+     OUTPUT ${MICROPY_QSTRDEFS_LAST}
+-    COMMAND ${Python3_EXECUTABLE} ${MICROPY_PY_DIR}/makeqstrdefs.py pp ${CMAKE_C_COMPILER} -E output ${MICROPY_GENHDR_DIR}/qstr.i.last cflags ${MICROPY_CPP_FLAGS} -DNO_QSTR cxxflags ${MICROPY_CPP_FLAGS} -DNO_QSTR sources ${MICROPY_SOURCE_QSTR}
++    COMMAND ${Python3_EXECUTABLE} ${MICROPY_PY_DIR}/makeqstrdefs.py pp ${CMAKE_C_COMPILER} -E output ${MICROPY_GENHDR_DIR}/qstr.i.last cflags @${MICROPY_QSTR_CFLAGS_FILE} -DNO_QSTR cxxflags @${MICROPY_QSTR_CFLAGS_FILE} -DNO_QSTR sources @${MICROPY_QSTR_SRCLIST}
+     DEPENDS ${MICROPY_MPVERSION}
+         ${MICROPY_SOURCE_QSTR}
+     VERBATIM
+@@ -151,7 +172,7 @@ add_custom_command(
+ 
+ add_custom_command(
+     OUTPUT ${MICROPY_QSTRDEFS_PREPROCESSED}
+-    COMMAND cat ${MICROPY_QSTRDEFS_PY} ${MICROPY_QSTRDEFS_PORT} ${MICROPY_QSTRDEFS_COLLECTED} | sed "s/^Q(.*)/\"&\"/" | ${CMAKE_C_COMPILER} -E ${MICROPY_CPP_FLAGS} - | sed "s/^\\\"\\(Q(.*)\\)\\\"/\\1/" > ${MICROPY_QSTRDEFS_PREPROCESSED}
++    COMMAND ${Python3_EXECUTABLE} ${MICROPY_PY_DIR}/makeqstrpreprocessed.py ${CMAKE_C_COMPILER} ${MICROPY_QSTR_CFLAGS_FILE} ${MICROPY_QSTRDEFS_PREPROCESSED} ${MICROPY_QSTRDEFS_PY} ${MICROPY_QSTRDEFS_PORT} ${MICROPY_QSTRDEFS_COLLECTED}
+     DEPENDS ${MICROPY_QSTRDEFS_PY}
+         ${MICROPY_QSTRDEFS_PORT}
+         ${MICROPY_QSTRDEFS_COLLECTED}

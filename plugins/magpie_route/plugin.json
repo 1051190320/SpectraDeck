@@ -1,0 +1,23 @@
+{
+  "protocol": 2,
+  "version": "2.1.0",
+  "key": "magpie_route",
+  "name": "magpie_route",
+  "zh_name": "Magpie 路由",
+  "interval": 5,
+  "config_panel": [
+    {
+      "kind": "field",
+      "key": "dsh_home",
+      "name": "dsh_home",
+      "zh_name": "DSH 数据目录",
+      "type": "string",
+      "default": ""
+    }
+  ],
+  "entry": "main.py",
+  "bind_style": true,
+  "style": "style_magpie_route.py",
+  "bind_detail": false,
+  "bind_preview": false
+}

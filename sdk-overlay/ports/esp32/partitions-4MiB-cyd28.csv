@@ -1,0 +1,14 @@
+# CYD 2.8" (ESP32-D0WD-V3, 4MiB flash, NO PSRAM)
+#
+# 布局约束：
+#  · 固件启用了 fn_canvas 内置点阵字库，micropython.bin 约 2.33MiB，
+#    factory 至少 0x250000（2368KiB）才能装下。
+#  · ports/esp32 会把「最后一个分区结束地址 → flash 末尾」自动注册成
+#    vfs FAT 卷挂到 /pyboard。这段必须留够，否则 mount 失败报
+#    OSError: [Errno 19] ENODEV，文件系统完全不可用。
+#  · 脚本区只放 main.py（约 1KiB）和少量配置，512KiB 足够宽裕。
+#
+# Name,   Type, SubType, Offset,  Size, Flags
+nvs,      data, nvs,     0x9000,  0x6000
+phy_init, data, phy,     0xf000,  0x1000
+factory,  app,  factory, 0x10000,  0x260000

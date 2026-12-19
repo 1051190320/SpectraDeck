@@ -1,0 +1,73 @@
+/* OmniWatch UI · 设计令牌
+ * 全部视觉参数集中于此，组件只消费变量。 */
+
+:root {
+  /* 品牌色（青蓝，取自 LCD 点阵发光感） */
+  --brand-50:  #eef9ff;  --brand-100: #d9f1ff;
+  --brand-200: #b6e5ff;  --brand-300: #7ad2ff;
+  --brand-400: #35b8f5;  --brand-500: #0d9bd6;
+  --brand-600: #067bb2;  --brand-700: #0a6390;
+  /* 语义色 */
+  --ok-400:  #34d399;  --ok-500:  #10b981;
+  --warn-400: #fbbf24; --warn-500: #f59e0b;
+  --err-400:  #fb7185; --err-500:  #ef4444;
+  /* 中性色（亮色） */
+  --bg-app:     #f4f6f9;
+  --bg-surface: #ffffff;
+  --bg-raised:  #ffffff;
+  --bg-sunken:  #eef1f6;
+  --bg-hover:   #f0f4f9;
+  --bg-active:  #e4eefa;
+  --border-subtle:  #e5e9f0;
+  --border-default: #d8dee9;
+  --border-strong:  #c2cad8;
+  --text-primary:   #10151d;
+  --text-secondary: #4a5568;
+  --text-tertiary:  #7a8699;
+  --text-inverse:   #ffffff;
+  /* 阴影 */
+  --shadow-sm: 0 1px 2px rgba(16,21,29,.05);
+  --shadow-md: 0 2px 8px rgba(16,21,29,.07), 0 1px 2px rgba(16,21,29,.04);
+  --shadow-lg: 0 8px 24px rgba(16,21,29,.10), 0 2px 6px rgba(16,21,29,.05);
+  --shadow-xl: 0 16px 48px rgba(16,21,29,.16);
+  /* 圆角 */
+  --radius-xs: 4px;  --radius-sm: 6px;  --radius-md: 10px;
+  --radius-lg: 14px; --radius-xl: 20px; --radius-full: 999px;
+  /* 间距 */
+  --sp-1: 4px;  --sp-2: 8px;  --sp-3: 12px; --sp-4: 16px;
+  --sp-5: 20px; --sp-6: 24px; --sp-8: 32px; --sp-10: 40px; --sp-12: 48px;
+  /* 字体 */
+  --font-sans: "Segoe UI Variable Display","Segoe UI",system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  --font-mono: "Cascadia Code",Consolas,"SF Mono",ui-monospace,monospace;
+  --fs-xs: 11px; --fs-sm: 12px; --fs-base: 13px; --fs-md: 14px;
+  --fs-lg: 16px; --fs-xl: 20px; --fs-2xl: 26px; --fs-3xl: 34px;
+  /* 布局 */
+  --sidebar-w: 232px;
+  --sidebar-w-collapsed: 64px;
+  --topbar-h: 56px;
+  /* 动效 */
+  --ease-out: cubic-bezier(.22,1,.36,1);
+  --ease-spring: cubic-bezier(.34,1.56,.64,1);
+  --dur-fast: 120ms; --dur-base: 200ms; --dur-slow: 320ms;
+}
+
+[data-theme="dark"] {
+  --bg-app:     #0d1117;
+  --bg-surface: #151b24;
+  --bg-raised:  #1c232e;
+  --bg-sunken:  #0a0e14;
+  --bg-hover:   #1f2733;
+  --bg-active:  #17334d;
+  --border-subtle:  #222b38;
+  --border-default: #2c3644;
+  --border-strong:  #3a4757;
+  --text-primary:   #e8edf4;
+  --text-secondary: #9aa7b8;
+  --text-tertiary:  #6b7889;
+  --text-inverse:   #0d1117;
+  --shadow-sm: 0 1px 2px rgba(0,0,0,.4);
+  --shadow-md: 0 2px 8px rgba(0,0,0,.5), 0 1px 2px rgba(0,0,0,.3);
+  --shadow-lg: 0 8px 24px rgba(0,0,0,.6), 0 2px 6px rgba(0,0,0,.4);
+  --shadow-xl: 0 16px 48px rgba(0,0,0,.75);
+  --brand-50: #0a2333; --brand-100: #0d3348; --brand-200: #12475f;
+}

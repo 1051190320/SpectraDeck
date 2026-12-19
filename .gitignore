@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+node_modules/
+.venv/
+.env
+*.log
+*.exe
+*.bin
+*.uf2
+*.pdb
+build/
+dist/
+out/
+settings.json
+runtime_config.json
