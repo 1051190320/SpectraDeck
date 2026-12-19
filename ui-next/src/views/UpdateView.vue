@@ -125,6 +125,7 @@ onBeforeUnmount(() => { if (timer) clearInterval(timer) })
           <template v-else-if="state[cat.key].error">检查失败</template>
           <template v-else-if="!state[cat.key].result">未检查</template>
           <template v-else-if="state[cat.key].result.updateAvailable">有新版本</template>
+          <template v-else-if="!state[cat.key].result?.assetAvailable">暂无发布资源</template>
           <template v-else>已是最新</template>
         </span>
       </div>
@@ -141,6 +142,7 @@ onBeforeUnmount(() => { if (timer) clearInterval(timer) })
           </div>
         </dl>
 
+        <p v-if="state[cat.key].result?.message" class="msg">{{ state[cat.key].result.message }}</p>
         <p v-if="state[cat.key].error" class="msg msg--err">{{ state[cat.key].error }}</p>
 
         <div v-if="state[cat.key].status === 'running' || state[cat.key].progress > 0" class="progress">

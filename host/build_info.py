@@ -15,4 +15,4 @@
 
 
 MONITOR_VERSION = "development"
-GITHUB_REPOSITORY = "tokyohost/omniwatch-doc"
+GITHUB_REPOSITORY = "1051190320/SpectraDeck"

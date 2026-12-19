@@ -4,4 +4,4 @@ from i18n import t
 
 SDK_IMAGE_FILE_TYPES = (t('message.sdk_image_bin'), t('message.all_files'))
 FIRMWARE_PACKAGE_FILE_TYPES = (t('message.full_firmware_package_zip'), t('message.all_files'))
-SDK_RELEASE_REPOSITORY = "tokyohost/pico-vision-micropython-sdk"
+SDK_RELEASE_REPOSITORY = "1051190320/SpectraDeck"

@@ -113,6 +113,15 @@ class UpdateApiMixin:
             None,
         )
 
+    @staticmethod
+    def _board_sdk_asset(connection):
+        lcd = str(connection.get("lcd_device_type") or "").lower()
+        if "nicemcu" in lcd:
+            return "SpectraDeck-NiceMCU-S3-2.8IPS.bin"
+        if "cyd28" in lcd:
+            return "SpectraDeck-CYD28.bin"
+        return ""
+
     def _check_update(self, payload):
         """按类别检查设备固件、设备 SDK 或 SpectraDeck 应用更新。"""
         category = str(payload.get("category") or "").strip()
@@ -136,20 +145,22 @@ class UpdateApiMixin:
                 "category": category,
                 "currentVersion": current_version,
                 "latestVersion": latest_version,
-                "updateAvailable": updater.firmware_update_available(
+                "updateAvailable": asset is not None and updater.firmware_update_available(
                     current_version, latest_version
                 ),
                 "applicable": True,
                 "assetAvailable": asset is not None,
                 "assetName": asset.get("name") if asset else asset_name,
                 "notes": notes,
+                "releaseNotes": notes,
+                "message": "" if asset else "仓库尚未发布匹配资源",
             }
         if category == "sdk":
             if not connection.get("connected"):
                 raise RuntimeError(t('message.device_disconnected_cannot_check_sdk_version'))
             current_version = str(connection.get("sdk_version") or t('ui.unknown'))
             board_model = str(connection.get("board_model") or "").lower().replace("_", "-")
-            if "esp32-s3" not in board_model:
+            if not self._board_sdk_asset(connection):
                 return {
                     "category": category,
                     "currentVersion": current_version,
@@ -162,21 +173,21 @@ class UpdateApiMixin:
                 }
             updater = self._release_updater(SDK_RELEASE_REPOSITORY, current_version, include_preview=bool(self._application.settings.get("developer_plan", False)))
             latest_version, assets, notes = updater.latest_release(include_notes=True)
-            asset_name = "micropython-ESP32_GENERIC_S3-N8R8-v{}.bin".format(
-                latest_version
-            )
+            asset_name = self._board_sdk_asset(connection)
             asset = self._find_release_asset(assets, asset_name)
             return {
                 "category": category,
                 "currentVersion": current_version,
                 "latestVersion": latest_version,
-                "updateAvailable": (
+                "updateAvailable": asset is not None and (
                     current_version.lstrip("v") != latest_version.lstrip("v")
                 ),
                 "applicable": True,
                 "assetAvailable": asset is not None,
                 "assetName": asset.get("name") if asset else asset_name,
                 "notes": notes,
+                "releaseNotes": notes,
+                "message": "" if asset else "仓库尚未发布匹配资源",
             }
         if category == "application":
             updater = self._release_updater(GITHUB_REPOSITORY, MONITOR_VERSION, include_preview=bool(self._application.settings.get("developer_plan", False)))
@@ -192,11 +203,13 @@ class UpdateApiMixin:
                 "category": category,
                 "currentVersion": MONITOR_VERSION,
                 "latestVersion": latest_version,
-                "updateAvailable": updater.update_available(latest_version),
+                "updateAvailable": asset is not None and updater.update_available(latest_version),
                 "applicable": True,
                 "assetAvailable": asset is not None,
                 "assetName": asset.get("name") if asset else "",
                 "notes": notes,
+                "releaseNotes": notes,
+                "message": "" if asset else "仓库尚未发布匹配资源",
             }
         raise ValueError(t('message.unsupported_update_category').format(category))
 
@@ -432,9 +445,7 @@ class UpdateApiMixin:
                 latest_version, assets = updater.latest_release()
                 if current_version.lstrip("v") == latest_version.lstrip("v"):
                     raise RuntimeError(t('message.device_sdk_is_up_to_date'))
-                asset_name = "micropython-ESP32_GENERIC_S3-N8R8-v{}.bin".format(
-                    latest_version
-                )
+                asset_name = self._board_sdk_asset(connection)
                 asset = self._find_release_asset(assets, asset_name)
                 if asset is None:
                     raise RuntimeError(t('message.no_compatible_sdk_image_in_this_release').format(asset_name))

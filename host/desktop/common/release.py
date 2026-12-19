@@ -23,7 +23,7 @@ class ReleaseUpdater:
         """返回正式构建内置的默认更新元数据地址。"""
         if not self.repository:
             return ""
-        return ""
+        return "https://api.github.com/repos/{}/releases?per_page=20".format(self.repository)
 
     def latest_release(self, update_url=None, include_notes=False):
         """读取最新发布元数据，并按需返回版本、资源清单及更新说明。"""
@@ -36,7 +36,7 @@ class ReleaseUpdater:
         release = self._request_json(url)
         releases = release if isinstance(release, list) else [release]
         release = next((item for item in releases if not item.get("draft") and (
-            self.include_preview or "-preview" not in str(item.get("tag_name") or "").lower()
+            self.include_preview or (not item.get("prerelease") and "-preview" not in str(item.get("tag_name") or "").lower())
         )), None)
         if release is None:
             # 隐藏受限版本的版本号、资源和说明，所有更新入口均视为无更新。
