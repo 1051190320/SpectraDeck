@@ -3,6 +3,11 @@
 from i18n import t
 
 import logging
+import json
+import hashlib
+import tempfile
+import urllib.request
+from pathlib import Path
 import sys
 import threading
 
@@ -28,6 +33,68 @@ class UpdateApiMixin:
     """处理在线版本检查、下载、安装和进度查询。"""
 
     __slots__ = ()
+
+    @staticmethod
+    def _repository_releases():
+        request = urllib.request.Request(
+            "https://api.github.com/repos/1051190320/SpectraDeck/releases?per_page=20",
+            headers={"User-Agent": "SpectraDeck", "Accept": "application/vnd.github+json"},
+        )
+        with urllib.request.urlopen(request, timeout=20) as response:
+            return [r for r in json.load(response) if not r.get("draft")]
+
+    def _firmware_releases(self, payload):
+        del payload
+        connection = self._application._get_device_connection()
+        lcd = str(connection.get("lcd_device_type") or "").lower()
+        prefix = "SpectraDeck-CYD28" if "cyd28" in lcd else (
+            "SpectraDeck-NiceMCU-S3-2.8IPS" if "nicemcu" in lcd else None)
+        versions = []
+        for release in self._repository_releases():
+            for asset in release.get("assets", []):
+                name = str(asset.get("name") or "")
+                if name.endswith(".bin") and (name.startswith(prefix) if prefix else
+                        name.startswith(("SpectraDeck-CYD28", "SpectraDeck-NiceMCU-S3-2.8IPS"))):
+                    versions.append({"id": asset["id"], "version": release["tag_name"],
+                                     "name": name, "size": asset["size"],
+                                     "preview": bool(release.get("prerelease"))})
+        return {"repository": "1051190320/SpectraDeck", "versions": versions}
+
+    def _download_repository_firmware(self, payload):
+        asset_id = payload.get("id")
+        allowed = {item["id"] for item in self._firmware_releases({})["versions"]}
+        if asset_id not in allowed:
+            raise ValueError("该固件不存在或与当前屏幕板型不匹配，请刷新版本列表")
+        asset = next(a for r in self._repository_releases() for a in r.get("assets", []) if a["id"] == asset_id)
+        digest = str(asset.get("digest") or "")
+        if not digest.startswith("sha256:"):
+            raise ValueError("此发布资源缺少 SHA256 摘要，请重新发布固件")
+        url = str(asset.get("browser_download_url") or "")
+        if not url.startswith("https://github.com/1051190320/SpectraDeck/releases/download/"):
+            raise ValueError("固件下载地址不属于指定仓库")
+        limit = 100 * 1024 * 1024
+        request = urllib.request.Request(url, headers={"User-Agent": "SpectraDeck"})
+        with tempfile.TemporaryDirectory(prefix="spectradeck-release-") as folder:
+            path = Path(folder) / "firmware.bin"
+            sha = hashlib.sha256()
+            count = 0
+            with urllib.request.urlopen(request, timeout=60) as response, path.open("wb") as stream:
+                while True:
+                    chunk = response.read(65536)
+                    if not chunk:
+                        break
+                    count += len(chunk)
+                    if count > limit:
+                        raise ValueError("固件超过下载大小限制")
+                    sha.update(chunk)
+                    stream.write(chunk)
+            if count != asset["size"] or sha.hexdigest() != digest[7:]:
+                raise ValueError("固件下载校验失败")
+            # Keep the selected image outside the temporary download directory.
+            target = self._application.data_directory / "downloads" / (sha.hexdigest() + ".bin")
+            target.parent.mkdir(parents=True, exist_ok=True)
+            path.replace(target)
+        return self._select_sdk_image({"sourcePath": str(target)})
 
     def _release_updater(self, repository, current_version, include_preview=False):
         """通过宿主平台创建应用更新器，设备发布查询仍使用公共实现。"""

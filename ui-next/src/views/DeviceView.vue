@@ -120,6 +120,27 @@ async function loadFlashInfo() {
 /** 已选固件包 / SDK 镜像。 */
 const firmwarePkg = ref(null)
 const sdkImage = ref(null)
+const releases = ref([])
+const releaseId = ref('')
+const releaseMessage = ref('')
+async function repositoryFirmware(download = false) {
+  if (busy.value) return
+  busy.value = 'repository'
+  try {
+    if (download) {
+      sdkImage.value = null
+      sdkImage.value = await invoke('device.firmware.download', { id: Number(releaseId.value) })
+      releaseMessage.value = '下载并校验完成，点击下方刷写安装'
+    } else {
+      const result = await invoke('device.firmware.releases')
+      releases.value = result.versions || []
+      releaseId.value = releases.value[0]?.id || ''
+      releaseMessage.value = releases.value.length ? '已按当前板型筛选' : '仓库尚未发布匹配的 BIN 固件'
+    }
+  } catch (error) {
+    releaseMessage.value = error?.message || String(error)
+  } finally { busy.value = '' }
+}
 
 /** 接收固件 zip。 */
 async function onFirmwarePicked(info) {
@@ -268,6 +289,19 @@ async function flashSdk() {
           <span class="badge" :class="sdkStatus.busy ? 'badge--warn' : (sdkStatus.status === 'success' ? 'badge--ok' : '')">
             {{ sdkStatus.busy ? '进行中' : (sdkStatus.status === 'success' ? '成功' : '空闲') }}
           </span>
+        </div>
+        <div class="row">
+          <div class="row__label">
+            <span class="row__title">GitHub 仓库固件</span>
+            <span class="row__desc">1051190320/SpectraDeck · {{ releaseMessage }}</span>
+          </div>
+          <div class="row__ctrl">
+            <button class="btn" :disabled="Boolean(busy)" @click="repositoryFirmware()">拉取版本</button>
+            <select v-if="releases.length" v-model="releaseId" class="select select--auto" :disabled="Boolean(busy)">
+              <option v-for="item in releases" :key="item.id" :value="item.id">{{ item.version }} · {{ item.name }}{{ item.preview ? '（预览）' : '' }}</option>
+            </select>
+            <button class="btn" :disabled="!releaseId || Boolean(busy)" @click="repositoryFirmware(true)">下载并校验</button>
+          </div>
         </div>
         <div class="row">
           <div class="row__label">

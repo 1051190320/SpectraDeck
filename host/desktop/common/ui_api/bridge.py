@@ -96,6 +96,8 @@ class WebViewBridge(
             "device.firmware.ports": self._firmware_ports,
             "device.firmware.updateLocal": self._start_local_firmware_update,
             "device.sdk.select": self._select_sdk_image,
+            "device.firmware.releases": self._firmware_releases,
+            "device.firmware.download": self._download_repository_firmware,
             "device.sdk.ports": self._sdk_ports,
             "device.sdk.flash": self._start_sdk_flash,
             "device.sdk.status": self._sdk_status,
