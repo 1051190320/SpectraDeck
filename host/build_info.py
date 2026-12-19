@@ -14,5 +14,5 @@
 """保存构建时写入的 Monitor 版本及 GitHub 仓库信息。"""
 
 
-MONITOR_VERSION = "development"
+MONITOR_VERSION = "1.0.0"
 GITHUB_REPOSITORY = "1051190320/SpectraDeck"

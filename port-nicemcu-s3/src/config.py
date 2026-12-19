@@ -14,7 +14,7 @@
 # 固件仅面向 ESP32-S3，不允许通过运行配置切换为其他开发板。
 BOARD_MODEL = "ESP32-S3"
 # 开发源码使用 development；正式升级包由打包工具写入发布版本。
-FIRMWARE_VERSION = "development"
+FIRMWARE_VERSION = "1.0.0"
 # LCD 屏幕方案：具体分辨率、色彩、显存偏移和 GPIO 均由 lcd 目录中的档案定义。
 LCD_DEVICE_TYPE = "nicemcu-s3-2.8ips"
 

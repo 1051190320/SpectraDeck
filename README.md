@@ -20,6 +20,10 @@ SpectraDeck 是基于 OmniWatch / Pico Vision 的设备监控上位机与 ESP32 
 
 当前只维护 SpectraDeck 单一版本，直接进入控制中心，暂不提供聚合工作台。独立 Windows EXE 的窗口引用问题已有源码修正，但最近一次窗口实测仍出现 WebView 空白页，尚未完成修复。构建脚本保留了原开发机路径，异机需要调整；源码整理版未在全新环境重建。
 
+## 编译版本
+
+统一版本号保存在 VERSION。修改后运行 `python tools/set_version.py`，会同步上位机版本、Windows 文件版本以及 CYD / NiceMCU 的应用固件版本。随后重新执行对应构建；SDK 的 MicroPython 版本保持独立。已连接设备需安装新固件后才显示新的应用版本。
+
 ## 固件构建资料
 
 SDK 基线是 [tokyohost/pico-vision-micropython-sdk](https://github.com/tokyohost/pico-vision-micropython-sdk) 的提交 8626e3170e049436c4b3406c876267e48a5615bf。需要 ESP-IDF 5.5.2 和 SDK 子模块。在干净 SDK 树应用 sdk-overlay/0001-sdk-local.patch，并把同目录的 ports 与 py 中的新增文件按相对路径复制到 SDK。CYD 冻结清单的 SPECTRADECK_CYD_SRC 指向 port-cyd28/src/esp32-s3，可通过 makemanifest.py 的 -v 参数设置。两块板的启动入口均在各自源码中。

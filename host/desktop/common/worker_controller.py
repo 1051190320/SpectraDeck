@@ -264,6 +264,7 @@ class WorkerControllerMixin:
             creationflags=subprocess_flags(), env=environment,
         )
         self.worker_process = process
+        self._attach_worker_job(process)
         threading.Thread(
             target=self._collect_output,
             args=(process,),
@@ -292,7 +293,10 @@ class WorkerControllerMixin:
                 job, win32job.JobObjectExtendedLimitInformation, info
             )
             handle = win32api.OpenProcess(0x1F0FFF, False, process.pid)
-            win32job.AssignProcessToJobObject(job, handle)
+            try:
+                win32job.AssignProcessToJobObject(job, handle)
+            finally:
+                win32api.CloseHandle(handle)
             self._worker_job = job
         except Exception as error:
             LOGGER.debug("绑定后台监控进程到 Job 对象失败：%s", error)
