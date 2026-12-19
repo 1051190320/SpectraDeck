@@ -3,6 +3,9 @@
 from i18n import t
 
 import logging
+import json
+import hashlib
+import time
 import os
 import tempfile
 import threading
@@ -54,13 +57,31 @@ class MarketApiMixin:
         """提取 HTTP 地址的标准化来源，供下载地址白名单校验。"""
         return _normalized_url_origin(url)
 
+    def _market_catalog(self, payload):
+        """Read the public repository catalog, cached for five minutes."""
+        refresh = bool(payload.get("refresh"))
+        cached = getattr(self._application, "_github_market_cache", None)
+        if cached and not refresh and time.monotonic() - cached[0] < 300:
+            return cached[1]
+        url = "https://raw.githubusercontent.com/1051190320/SpectraDeck/main/market/catalog.json"
+        request = urllib.request.Request(url, headers={"User-Agent": "SpectraDeck-Market"})
+        with urllib.request.urlopen(request, timeout=20) as response:
+            raw = response.read(1024 * 1024 + 1)
+        if len(raw) > 1024 * 1024:
+            raise ValueError("插件目录过大")
+        data = json.loads(raw)
+        if not isinstance(data, dict) or data.get("version") != 1 or not isinstance(data.get("plugins"), list):
+            raise ValueError("插件目录格式不受支持")
+        for item in data["plugins"]:
+            self._validate_market_download_url(item["downloadUrl"])
+            if not isinstance(item.get("sha256"), str) or len(item["sha256"]) != 64:
+                raise ValueError("插件目录缺少 SHA256")
+        self._application._github_market_cache = (time.monotonic(), data)
+        return data
+
     def _market_origin(self):
         """返回当前 Monitor 实际加载的插件市场来源。"""
-        market_url = (
-            "http://localhost/market"
-            if MONITOR_VERSION == "development"
-            else str(self._application.settings.get("market_url") or "").strip()
-        )
+        market_url = "https://raw.githubusercontent.com/1051190320/SpectraDeck/main/market/catalog.json"
         if not market_url:
             raise RuntimeError(t('message.no_plugin_market_url_configured'))
         return self._url_origin(market_url)
@@ -69,7 +90,10 @@ class MarketApiMixin:
         """限制下载地址与已配置市场同源，避免页面请求任意网络资源。"""
         if self._url_origin(download_url) != self._market_origin():
             raise ValueError(t('message.plugin_url_differs_from_the_market_origin_installation_refused'))
-        return str(download_url).strip()
+        url = str(download_url).strip()
+        if not url.startswith("https://raw.githubusercontent.com/1051190320/SpectraDeck/main/") or ".." in urlsplit(url).path.split("/"):
+            raise ValueError("插件下载地址不属于 SpectraDeck 仓库")
+        return url
 
     def _set_market_state(
         self, status, progress, message, reset_logs=False, result=None
@@ -143,7 +167,7 @@ class MarketApiMixin:
             raise RuntimeError(t('message.connect_a_device_before_installing_a_screen_style'))
         return connection
 
-    def _run_market_install(self, download_url, plugin_name, plugin_type):
+    def _run_market_install(self, download_url, plugin_name, plugin_type, expected_sha256):
         """在后台完成插件包下载、校验和覆盖导入。"""
         descriptor, temporary_name = tempfile.mkstemp(
             prefix="spectradeck-market-", suffix=".zip"
@@ -155,6 +179,8 @@ class MarketApiMixin:
                 "running", 8, t('message.downloading').format(plugin_name)
             )
             self._download_market_package(download_url, package_path)
+            if hashlib.sha256(package_path.read_bytes()).hexdigest() != expected_sha256:
+                raise ValueError("插件 SHA256 校验失败，请刷新插件目录")
             self._set_market_state("running", 70, t('message.download_complete_validating_zip_plugin_package'))
             if not zipfile.is_zipfile(package_path):
                 raise ValueError(t('message.download_is_not_a_valid_zip_plugin_package'))
@@ -193,11 +219,12 @@ class MarketApiMixin:
 
     def _market_install(self, payload):
         """校验市场安装请求并启动唯一后台任务。"""
-        download_url = self._validate_market_download_url(
-            payload.get("downloadUrl")
-        )
-        plugin_name = str(payload.get("pluginName") or t('ui.unnamed_plugin')).strip()[:120]
-        plugin_type = str(payload.get("pluginType") or "plugin").strip()
+        item = next((p for p in self._market_catalog({})["plugins"] if p.get("id") == payload.get("id")), None)
+        if item is None:
+            raise ValueError("插件不在当前目录中，请刷新")
+        download_url = self._validate_market_download_url(item["downloadUrl"])
+        plugin_name = item["name"]
+        plugin_type = "plugin"
         if plugin_type not in ("plugin", "style"):
             raise ValueError(t('message.market_resource_type_must_be_plugin_or_style'))
         if plugin_type == "style":
@@ -217,7 +244,7 @@ class MarketApiMixin:
             )
         threading.Thread(
             target=self._run_market_install,
-            args=(download_url, plugin_name, plugin_type),
+            args=(download_url, plugin_name, plugin_type, item["sha256"]),
             name="Web 插件市场安装",
             daemon=True,
         ).start()

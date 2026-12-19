@@ -122,6 +122,7 @@ class WebViewBridge(
             "data.syncStyle": self._custom_data_sync_style,
             "data.syncStyleProgress": self._custom_data_sync_style_progress,
             "data.delete": self._custom_data_delete,
+            "market.catalog": self._market_catalog,
             "market.install": self._market_install,
             "market.installStatus": self._market_install_status,
             "log.read": self._read_log,

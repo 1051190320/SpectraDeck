@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "plugins": [
+    {
+      "id": "magpie_route",
+      "name": "Magpie 账号监控",
+      "version": "2.1.0",
+      "description": "四账号配额卡片：5 小时与 7 天用量、重置倒计时、最近调用和工作标题。",
+      "downloadUrl": "https://raw.githubusercontent.com/1051190320/SpectraDeck/main/market/packages/magpie_route-2.1.0.zip",
+      "sha256": "c708b3dccf97e420649e262ff4ad733866163106826063fba7963e395d97025c"
+    }
+  ]
+}

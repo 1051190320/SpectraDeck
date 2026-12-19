@@ -34,7 +34,7 @@ const mobileNav = ref(false)
  * 插件市场依赖外部站点且协议仍在演进，前端暂时关闭入口；
  * 代码保留，后续把 marketEnabled 置 true 即可恢复。
  */
-const FEATURES = { market: false }
+const FEATURES = { market: true }
 
 /** 导航项。标签走 i18n，未翻译时回落到内置中文。 */
 /**
