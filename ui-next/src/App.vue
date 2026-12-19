@@ -24,7 +24,6 @@ const THEME_KEY = 'spectradeck-theme'
 const COLLAPSE_KEY = 'spectradeck-sidebar-collapsed'
 
 const activeView = ref('settings')
-const workspaceHome = ref(true)
 const theme = ref('light')
 const collapsed = ref(false)
 const mobileNav = ref(false)
@@ -105,7 +104,6 @@ function toggleSidebar() {
 }
 
 function selectView(id) {
-  workspaceHome.value = false
   activeView.value = id
   mobileNav.value = false
 }
@@ -158,8 +156,7 @@ watch(() => settings.theme, (value) => {
 function onNavigate(event) {
   const page = event?.detail
   if (typeof page === 'string' && VIEWS[page]) {
-    workspaceHome.value = false
-    activeView.value = page
+      activeView.value = page
   }
 }
 
@@ -182,7 +179,6 @@ onBeforeUnmount(() => {
 <template>
   <div class="shell">
     <SideBar
-      v-if="!workspaceHome"
       :items="navItems"
       :active="activeView"
       :collapsed="collapsed"
@@ -194,7 +190,7 @@ onBeforeUnmount(() => {
 
     <div class="shell__main">
       <TopBar
-        :title="workspaceHome ? '工作台' : currentMeta.label || ''"
+        :title="currentMeta.label || ''"
         :description="currentMeta.desc || ''"
         :theme="theme"
         :version="metadata.version"
@@ -205,31 +201,19 @@ onBeforeUnmount(() => {
       />
 
       <main class="shell__content u-scroll">
-        <section v-if="workspaceHome" class="workspace">
-          <p class="workspace__eyebrow">WORKSPACE</p>
-          <h1>你的工作台</h1>
-          <p>选择一个项目，开始工作。</p>
-          <button class="workspace__project" @click="selectView(activeView)">
-            <Icon name="monitor" :size="30" />
-            <strong>SpectraDeck</strong>
-            <span>设备监控 · 屏幕样式 · 固件开发</span>
-            <span class="workspace__open">进入项目 →</span>
-          </button>
-        </section>
-        <button v-else class="btn workspace__back" @click="workspaceHome = true">← 返回工作台</button>
-        <div v-if="!workspaceHome && loading" class="boot">
+        <div v-if="loading" class="boot">
           <div class="boot__spinner" />
           <p class="boot__text">正在加载…</p>
         </div>
 
-        <div v-else-if="!workspaceHome && bootError" class="boot boot--error">
+        <div v-else-if="bootError" class="boot boot--error">
           <Icon name="alert" :size="34" />
           <p class="boot__title">启动失败</p>
           <p class="boot__text">{{ bootError }}</p>
           <button class="btn btn--primary" @click="refresh">重试</button>
         </div>
 
-        <component v-else-if="!workspaceHome" :is="currentView" :key="activeView" />
+        <component v-else :is="currentView" :key="activeView" />
       </main>
     </div>
 
@@ -257,16 +241,6 @@ onBeforeUnmount(() => {
   min-height: 0;
 }
 
-.workspace { max-width: 900px; margin: 32px auto; color: var(--text-primary); }
-.workspace h1 { margin: 8px 0; font-size: 30px; }
-.workspace p { color: var(--text-tertiary); }
-.workspace__eyebrow { font-size: 12px; letter-spacing: .16em; }
-.workspace__project { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; margin-top: 28px; padding: 26px; width: 100%; max-width: 380px; background: var(--bg-card, var(--bg-app)); color: inherit; border: 1px solid var(--border-default); border-radius: 16px; text-align: left; cursor: pointer; }
-.workspace__project:hover { border-color: var(--brand-500); }
-.workspace__project strong { font-size: 22px; }
-.workspace__project span { font-size: 14px; }
-.workspace__open { color: var(--brand-500); margin-top: 10px; }
-.workspace__back { margin-bottom: 16px; }
 /* 启动态 */
 .boot {
   height: 100%;
