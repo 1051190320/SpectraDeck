@@ -5,11 +5,13 @@ import { toast, notifyError } from '../composables/useNotify'
 import { invoke } from '../lib/bridge'
 import Icon from '../components/Icon.vue'
 import FilePicker from '../components/FilePicker.vue'
+import PluginSettings from '../components/PluginSettings.vue'
 
 const store = useAppStore()
 const { metadata, settings } = store
 
 const loading = ref(true)
+const stylePlugins = ref({})
 const styles = ref([])
 /**
  * 合并后的样式列表。
@@ -145,7 +147,11 @@ async function load() {
   }
 }
 
-onMounted(() => {
+onMounted(async () => {
+  try {
+    const data = await invoke('data.list')
+    stylePlugins.value = Object.fromEntries((data.items || []).filter(p => p.boundStyle).map(p => [p.boundStyle.replace(/^style_/, '').replace(/\.py$/, ''), p.name]))
+  } catch { /* 离线时保留样式浏览 */ }
   load()
   loadManifest()
 })
@@ -289,6 +295,7 @@ async function remove(item) {
           <span class="style-card__meta">{{ item.desc }}</span>
         </div>
         <div class="style-card__actions">
+          <PluginSettings v-if="stylePlugins[item.key]" :name="stylePlugins[item.key]" @click.stop />
           <span v-if="isActive(item.key)" class="badge badge--ok">
             <span class="badge__dot" /> 使用中
           </span>

@@ -19,6 +19,31 @@ class CustomDataApiMixin:
 
     __slots__ = ()
 
+    def _custom_data_config(self, payload):
+        name = str(payload.get("name") or "")
+        definition = next((d for d in custom_data.get_manager().list_definitions() if d.name == name), None)
+        if definition is None:
+            raise ValueError("插件不存在")
+        configs = dict(self._application.settings.get("custom_data_configs") or {})
+        current = dict(configs.get(name) or {})
+        if "config" in payload:
+            patch = payload["config"]
+            if not isinstance(patch, dict):
+                raise ValueError("参数必须为对象")
+            allowed = {f["key"] for f in definition.panel if not f.get("readonly")}
+            if set(patch) - allowed:
+                raise ValueError("包含未知或只读参数")
+            current.update(patch)
+            normalized = custom_data.normalize_plugin_configs({name: current}, definitions=[definition])[name]
+            configs[name] = normalized
+            self._application.settings["custom_data_configs"] = configs
+            self._application.settings_store.save(self._application.settings)
+            custom_data.get_manager().update_plugin_configs(configs)
+            self._application._apply_runtime_settings(wait=False)
+            current = normalized
+        values = custom_data.normalize_action_config(definition, current)
+        return {"name": name, "fields": list(definition.panel), "config": values}
+
     def _custom_data_list(self, payload):
         """返回自定义数据插件、运行状态和加载错误。"""
         del payload

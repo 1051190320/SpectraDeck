@@ -4,6 +4,7 @@ import { toast, notifyError } from '../composables/useNotify'
 import { invoke } from '../lib/bridge'
 import Icon from '../components/Icon.vue'
 import FilePicker from '../components/FilePicker.vue'
+import PluginSettings from '../components/PluginSettings.vue'
 
 const loading = ref(true)
 const plugins = ref([])
@@ -13,7 +14,7 @@ async function load() {
   loading.value = true
   try {
     const data = await invoke('data.list')
-    plugins.value = Array.isArray(data) ? data : (data?.plugins || [])
+    plugins.value = Array.isArray(data) ? data : (data?.items || data?.plugins || [])
   } catch { /* 忽略 */ } finally {
     loading.value = false
   }
@@ -22,10 +23,10 @@ async function load() {
 onMounted(load)
 
 async function toggle(item) {
-  const id = item.id || item.key
+  const id = item.name || item.id || item.key
   busy.value = id
   try {
-    await invoke('data.setEnabled', { id, enabled: !item.enabled })
+    await invoke('data.setEnabled', { name: id, enabled: !item.enabled })
     item.enabled = !item.enabled
     toast.success(item.enabled ? '已启用' : '已停用')
   } catch (error) {
@@ -36,10 +37,10 @@ async function toggle(item) {
 }
 
 async function test(item) {
-  const id = item.id || item.key
+  const id = item.name || item.id || item.key
   busy.value = id
   try {
-    const result = await invoke('data.test', { id })
+    const result = await invoke('data.test', { name: id })
     toast.success('测试通过' + (result?.message ? '：' + result.message : ''))
   } catch (error) {
     notifyError(error, '测试失败')
@@ -103,9 +104,9 @@ async function importDirectory() {
 /** 查看插件详情。 */
 const detail = ref(null)
 async function showDetail(item) {
-  const id = item.id || item.key
+  const id = item.name || item.id || item.key
   try {
-    detail.value = { id, data: await invoke('data.detail', { id }) }
+    detail.value = { name: id, data: await invoke('data.detail', { name: id }) }
   } catch (error) {
     notifyError(error, '读取详情失败')
   }
@@ -113,9 +114,9 @@ async function showDetail(item) {
 
 /** 执行插件自定义动作。 */
 async function runAction(item, action) {
-  const id = item.id || item.key
+  const id = item.name || item.id || item.key
   try {
-    const result = await invoke('data.invokeAction', { id, action })
+    const result = await invoke('data.invokeAction', { name: id, action })
     toast.success('已执行' + (result?.message ? '：' + result.message : ''))
     await load()
   } catch (error) {
@@ -125,10 +126,10 @@ async function runAction(item, action) {
 
 /** 安装插件依赖。 */
 async function installDeps(item) {
-  const id = item.id || item.key
+  const id = item.name || item.id || item.key
   busy.value = id
   try {
-    await invoke('data.installDependencies', { id })
+    await invoke('data.installDependencies', { name: id })
     toast.success('依赖已安装')
     await load()
   } catch (error) {
@@ -152,10 +153,10 @@ async function pollSyncProgress() {
 
 /** 同步插件样式到设备。 */
 async function syncStyle(item) {
-  const id = item.id || item.key
+  const id = item.name || item.id || item.key
   busy.value = id
   try {
-    await invoke('data.syncStyle', { id })
+    await invoke('data.syncStyle', { name: id })
     syncProgress.value = 0
     for (let i = 0; i < 20; i++) {
       await new Promise((r) => setTimeout(r, 500))
@@ -172,10 +173,10 @@ async function syncStyle(item) {
 }
 
 async function remove(item) {
-  const id = item.id || item.key
+  const id = item.name || item.id || item.key
   if (!window.confirm('确定删除插件「' + (item.name || id) + '」？')) return
   try {
-    await invoke('data.delete', { id })
+    await invoke('data.delete', { name: id })
     toast.success('已删除')
     await load()
   } catch (error) {
@@ -218,7 +219,7 @@ async function remove(item) {
     </div>
 
     <div v-else class="stack">
-      <article v-for="item in plugins" :key="item.id || item.key" class="plugin">
+      <article v-for="item in plugins" :key="item.name || item.id || item.key" class="plugin">
         <div class="plugin__icon" :class="{ 'plugin__icon--on': item.enabled }">
           <Icon name="plugin" :size="18" />
         </div>
@@ -232,9 +233,10 @@ async function remove(item) {
           <p class="plugin__desc">{{ item.description || item.desc || '无描述' }}</p>
         </div>
         <div class="plugin__actions">
+          <PluginSettings :name="item.name || item.key" />
           <button class="btn btn--sm btn--ghost" title="详情" @click="showDetail(item)">详情</button>
           <button class="btn btn--sm btn--ghost" title="安装依赖" @click="installDeps(item)">依赖</button>
-          <button class="btn btn--sm" :disabled="busy === (item.id || item.key)" @click="test(item)">测试</button>
+          <button class="btn btn--sm" :disabled="busy === (item.name || item.id || item.key)" @click="test(item)">测试</button>
           <button
             class="switch"
             :data-on="item.enabled"

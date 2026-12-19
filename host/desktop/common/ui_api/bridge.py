@@ -111,6 +111,7 @@ class WebViewBridge(
             "style.upload": self._style_upload,
             "style.delete": self._style_delete,
             "data.list": self._custom_data_list,
+            "data.config": self._custom_data_config,
             "data.import": self._custom_data_import,
             "data.importDirectory": self._custom_data_import_directory,
             "data.installDependencies": self._custom_data_install_dependencies,

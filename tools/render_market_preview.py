@@ -11,6 +11,7 @@ module.register_style = lambda *args: None
 sys.modules[module.__name__] = module
 style = runpy.run_path(str(root / "plugins/magpie_route/style_magpie_route.py"))["MagpieRouteStyle"]
 font_path = "C:/Windows/Fonts/consola.ttf"
+SCALE = 4
 
 
 def rgb(value):
@@ -22,24 +23,24 @@ class Canvas:
     height = 240
 
     def __init__(self):
-        self.image = Image.new("RGB", (320, 240))
+        self.image = Image.new("RGB", (320 * SCALE, 240 * SCALE))
         self.draw = ImageDraw.Draw(self.image)
 
     def clear(self, color):
-        self.draw.rectangle((0, 0, 319, 239), fill=rgb(color))
+        self.draw.rectangle((0, 0, 320 * SCALE, 240 * SCALE), fill=rgb(color))
 
     def fill_rect(self, x, y, width, height, color):
-        self.draw.rectangle((x, y, x + width - 1, y + height - 1), fill=rgb(color))
+        self.draw.rectangle((x * SCALE, y * SCALE, (x + width) * SCALE - 1, (y + height) * SCALE - 1), fill=rgb(color))
 
     def line(self, x, y, xx, yy, color):
-        self.draw.line((x, y, xx, yy), fill=rgb(color))
+        self.draw.line((x * SCALE, y * SCALE, xx * SCALE, yy * SCALE), fill=rgb(color), width=SCALE)
 
     def text_width(self, text, scale=1):
         return len(text) * 4.5 * scale
 
     def text(self, x, y, text, color, scale=1):
-        font = ImageFont.truetype(font_path, 9 * scale)
-        self.draw.text((x, y - 2), str(text), font=font, fill=rgb(color))
+        font = ImageFont.truetype(font_path, 9 * scale * SCALE)
+        self.draw.text((x * SCALE, (y - 2) * SCALE), str(text), font=font, fill=rgb(color))
 
 
 accounts = []
@@ -53,5 +54,5 @@ style.draw_visible(canvas, {"ext": {"magpie_route": {"planets": accounts,
                    "routes": [{"model": "group/v2"}], "title": "Build screen dashboard"}}})
 output = root / "market/previews/magpie_route.png"
 output.parent.mkdir(parents=True, exist_ok=True)
-canvas.image.resize((640, 480), Image.Resampling.NEAREST).save(output)
+canvas.image.save(output)
 print(output)

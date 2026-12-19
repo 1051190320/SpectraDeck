@@ -1,0 +1,40 @@
+{
+  "protocol": 2,
+  "version": "1.0.0",
+  "key": "market_watch",
+  "name": "market_watch",
+  "zh_name": "自选行情",
+  "interval": 60,
+  "config_panel": [
+    {
+      "kind": "field",
+      "key": "symbols",
+      "name": "symbols",
+      "zh_name": "自选代码（逗号分隔，最多4个）",
+      "type": "string",
+      "default": "AAPL,MSFT,USDT-USD,BTC-USD",
+      "required": true
+    },
+    {
+      "kind": "field",
+      "key": "title",
+      "name": "title",
+      "zh_name": "屏幕标题",
+      "type": "string",
+      "default": "MARKET WATCH"
+    },
+    {
+      "kind": "field",
+      "key": "show_change",
+      "name": "show_change",
+      "zh_name": "显示涨跌幅",
+      "type": "boolean",
+      "default": true
+    }
+  ],
+  "entry": "main.py",
+  "bind_style": true,
+  "style": "style_market_watch.py",
+  "bind_detail": false,
+  "bind_preview": false
+}
